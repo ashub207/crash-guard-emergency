@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Crash Guard Emergency</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef0f2; --panel:#ffffff; --panel2:#f4f5f7; --ink:#14181d; --muted:#5b6572;
+  --line:#d8dde3; --red:#d92d20; --red-dark:#b42318; --red-soft:#fef0ef;
+  --green:#12805c; --green-soft:#e6f4ef; --amber:#b54708; --amber-soft:#fffaeb;
+  --track:#e3e7ec; --shadow:0 18px 45px rgba(20,24,29,.10);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0c0f12; --panel:#151a1f; --panel2:#1b2128; --ink:#f2f5f8; --muted:#9aa7b4;
+    --line:#29313a; --red:#ff4d42; --red-dark:#ff6b61; --red-soft:#2a1715;
+    --green:#35c48d; --green-soft:#10251d; --amber:#ffb224; --amber-soft:#2a2110;
+    --track:#262e37; --shadow:0 18px 45px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  -webkit-tap-highlight-color:transparent;
+}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 16px 44px}
+a{color:inherit}
+
+/* ---------- hero / status ---------- */
+.hero{padding:10px 2px 18px}
+.status-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid var(--line);
+  border-radius:999px;background:var(--panel);font-family:"IBM Plex Mono",monospace;font-size:12px;
+  letter-spacing:.06em;text-transform:uppercase;font-weight:600}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
+.pill.armed .dot{background:var(--green);box-shadow:0 0 0 4px var(--green-soft);animation:pulse 1.6s infinite}
+.pill.alert .dot{background:var(--red);box-shadow:0 0 0 4px var(--red-soft);animation:pulse .6s infinite}
+@keyframes pulse{50%{opacity:.45}}
+h1{margin:0;font-size:clamp(34px,7vw,58px);line-height:.98;letter-spacing:-.03em;font-weight:900;max-width:14ch}
+h1 .red{color:var(--red)}
+.lede{margin:14px 0 0;color:var(--muted);font-size:clamp(15px,2.4vw,18px);line-height:1.55;max-width:62ch}
+.lede strong{color:var(--ink)}
+
+/* ---------- layout ---------- */
+.grid{display:grid;gap:16px}
+@media(min-width:900px){.grid{grid-template-columns:1.15fr .85fr;align-items:start}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:20px}
+.card h2{margin:0 0 4px;font-size:19px;letter-spacing:-.01em}
+.card .sub{margin:0 0 16px;color:var(--muted);font-size:14px;line-height:1.5}
+
+/* ---------- gauge ---------- */
+.gauge-zone{display:flex;flex-direction:column;align-items:center;text-align:center;padding:6px 0 2px}
+.gauge{position:relative;width:min(280px,72vw);aspect-ratio:1}
+.gauge svg{width:100%;height:100%;transform:rotate(-90deg)}
+.gauge .track{fill:none;stroke:var(--track);stroke-width:14}
+.gauge .arc{fill:none;stroke:var(--green);stroke-width:14;stroke-linecap:round;transition:stroke .2s}
+.gauge.warn .arc{stroke:var(--amber)}
+.gauge.danger .arc{stroke:var(--red)}
+.gauge-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.g-value{font-size:64px;font-weight:900;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.g-unit{font-family:"IBM Plex Mono",monospace;color:var(--muted);font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+.g-state{margin-top:8px;font-weight:700;font-size:15px}
+.g-threshold{color:var(--muted);font-size:13px;font-family:"IBM Plex Mono",monospace}
+
+.arm-btn{margin-top:18px;width:100%;min-height:64px;border:0;border-radius:16px;background:var(--red);
+  color:#fff;font-size:19px;font-weight:800;letter-spacing:.01em;display:flex;align-items:center;justify-content:center;gap:10px;
+  box-shadow:0 12px 26px rgba(217,45,32,.28)}
+.arm-btn:active{transform:translateY(1px)}
+.arm-btn.armed{background:var(--ink);color:var(--bg);box-shadow:none}
+.arm-note{margin:12px 0 0;color:var(--muted);font-size:13.5px;line-height:1.55;text-align:center;max-width:46ch}
+.sensor-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.sensor{font-family:"IBM Plex Mono",monospace;font-size:12px;padding:6px 10px;border-radius:999px;
+  border:1px solid var(--line);color:var(--muted);display:inline-flex;gap:7px;align-items:center}
+.sensor i{width:7px;height:7px;border-radius:50%;background:var(--muted);display:block}
+.sensor.on{color:var(--ink)} .sensor.on i{background:var(--green)}
+.sensor.off i{background:var(--red)}
+
+/* ---------- telemetry ---------- */
+.tele{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px}
+@media(min-width:560px){.tele{grid-template-columns:repeat(5,1fr)}}
+.tele div{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px}
+.tele span{display:block;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.tele b{font-size:22px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.tele small{color:var(--muted);font-weight:600}
+canvas#chart{width:100%;height:110px;display:block;margin-top:14px;background:var(--panel2);
+  border:1px solid var(--line);border-radius:14px}
+.chart-cap{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;
+  font-family:"IBM Plex Mono",monospace;margin-top:7px}
+
+/* ---------- controls ---------- */
+.field{margin-bottom:18px}
+.field>label,.field>span.lbl{display:block;font-weight:700;font-size:14px;margin-bottom:8px}
+.field .hint{color:var(--muted);font-size:13px;line-height:1.5;margin:7px 0 0}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--panel2);
+  border:1px solid var(--line);border-radius:14px;padding:5px}
+.seg button{min-height:48px;border:0;border-radius:10px;background:transparent;color:var(--muted);
+  font-weight:700;font-size:14px;padding:6px 4px;line-height:1.25}
+.seg button small{display:block;font-family:"IBM Plex Mono",monospace;font-weight:500;font-size:11px;margin-top:2px}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.12)}
+input[type="range"]{width:100%;accent-color:var(--red);height:40px;margin:0}
+.range-row{display:flex;justify-content:space-between;align-items:baseline}
+.range-val{font-family:"IBM Plex Mono",monospace;font-weight:600;color:var(--red)}
+input[type="tel"],input[type="text"],select{width:100%;min-height:52px;border:1.5px solid var(--line);
+  border-radius:12px;background:var(--panel2);color:var(--ink);padding:0 14px;font-size:17px;font-weight:600}
+input:focus,select:focus{outline:2px solid var(--red);outline-offset:1px;border-color:transparent}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:480px){.two{grid-template-columns:1fr}}
+.test-btn{width:100%;min-height:56px;border-radius:14px;border:1.5px dashed var(--amber);
+  background:var(--amber-soft);color:var(--amber);font-weight:800;font-size:16px}
+.call-link{display:flex;align-items:center;justify-content:center;gap:9px;min-height:56px;border-radius:14px;
+  background:var(--red-soft);color:var(--red);font-weight:800;font-size:16px;text-decoration:none;margin-top:10px}
+
+/* ---------- crash physics scale ---------- */
+.seg.two-col{grid-template-columns:repeat(2,1fr)}
+.sim-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:480px){.sim-row{grid-template-columns:1fr}}
+.scale{display:grid;gap:14px;margin-top:4px}
+.scale-row{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:baseline}
+.scale-row .s-label{font-weight:700;font-size:14px}
+.scale-row .s-label small{display:block;color:var(--muted);font-weight:500;font-size:12.5px;margin-top:1px}
+.scale-row .s-val{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:14px;white-space:nowrap}
+.scale-track{grid-column:1/-1;height:12px;border-radius:999px;background:var(--track);overflow:hidden}
+.scale-fill{height:100%;border-radius:999px;background:var(--muted)}
+.scale-fill.slide{background:var(--amber)}
+.scale-fill.trigger{background:var(--ink)}
+.scale-fill.direct{background:var(--red)}
+.scale-note{margin:14px 0 0;color:var(--muted);font-size:13.5px;line-height:1.6}
+.scale-note strong{color:var(--ink)}
+
+/* ---------- vehicle onboarding + comparison table ---------- */
+.vehicle-card{margin-bottom:16px}
+.vehicle-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:760px){.vehicle-grid{grid-template-columns:repeat(4,1fr)}}
+.vehicle-grid button{min-height:84px;border:1.5px solid var(--line);border-radius:16px;background:var(--panel2);
+  color:var(--ink);font-weight:800;font-size:18px;padding:12px;text-align:left;line-height:1.25}
+.vehicle-grid button small{display:block;color:var(--muted);font-weight:600;font-size:12.5px;margin-top:5px;line-height:1.45}
+.vehicle-grid button[aria-pressed="true"]{background:var(--red-soft);border-color:var(--red);color:var(--red)}
+.vehicle-grid button[aria-pressed="true"] small{color:var(--ink)}
+.profile-box{margin:14px 0 0;background:var(--panel2);border:1px solid var(--line);border-radius:14px;
+  padding:12px 14px;font-size:14px;line-height:1.6}
+.profile-box strong{color:var(--red)}
+table.compare{width:100%;border-collapse:collapse;font-size:14px}
+table.compare th,table.compare td{padding:10px 8px;text-align:right;border-top:1px solid var(--line);
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+table.compare th{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--muted);border-top:0}
+table.compare th:first-child,table.compare td:first-child{text-align:left;font-weight:800;white-space:normal}
+table.compare tr.selected td{background:var(--red-soft);color:var(--red)}
+@media(max-width:480px){table.compare{font-size:12.5px}table.compare th,table.compare td{padding:9px 5px}}
+
+/* ---------- steps & log ---------- */
+.steps{display:grid;gap:0;margin:0;padding:0;list-style:none;counter-reset:step}
+.steps li{display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.steps li:first-child{border-top:0;padding-top:2px}
+.steps li::before{counter-increment:step;content:counter(step);flex:none;width:34px;height:34px;border-radius:50%;
+  background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;font-weight:800}
+.steps b{display:block;margin-bottom:3px}
+.steps p{margin:0;color:var(--muted);font-size:14px;line-height:1.55}
+.log{margin:0;padding:0;list-style:none}
+.log li{display:flex;gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.45}
+.log li:first-child{border-top:0}
+.log time{font-family:"IBM Plex Mono",monospace;color:var(--muted);font-size:12.5px;flex:none;padding-top:2px}
+.log .empty{color:var(--muted);border-top:0}
+.notice{background:var(--amber-soft);border:1px solid var(--amber);border-radius:16px;padding:14px 16px;
+  font-size:14px;line-height:1.6;margin-top:16px}
+.notice b{color:var(--amber)}
+
+/* ---------- alert overlay ---------- */
+.overlay{position:fixed;inset:0;z-index:50;background:var(--red);color:#fff;display:none;
+  flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  padding:28px 20px calc(28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.overlay.show{display:flex}
+.overlay .kicker{font-family:"IBM Plex Mono",monospace;letter-spacing:.22em;text-transform:uppercase;
+  font-size:13px;font-weight:600;opacity:.9}
+.overlay h2{margin:10px 0 0;font-size:clamp(36px,9vw,56px);font-weight:900;letter-spacing:-.03em;line-height:1}
+.overlay p{margin:14px 0 0;font-size:17px;line-height:1.55;max-width:38ch;opacity:.95}
+.count{font-size:clamp(96px,26vw,150px);font-weight:900;line-height:1;margin:18px 0 4px;font-variant-numeric:tabular-nums}
+.count-sub{font-family:"IBM Plex Mono",monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;opacity:.9}
+.overlay .actions{width:min(440px,100%);display:grid;gap:12px;margin-top:28px}
+.btn-ok{min-height:72px;border:0;border-radius:16px;background:#fff;color:#0b6b4a;font-size:21px;font-weight:900}
+.btn-call{min-height:64px;border:2.5px solid #fff;border-radius:16px;background:transparent;color:#fff;
+  font-size:19px;font-weight:800;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:9px}
+.btn-sms{min-height:52px;border:0;border-radius:14px;background:rgba(255,255,255,.18);color:#fff;
+  font-size:16px;font-weight:700;text-decoration:none;display:none;align-items:center;justify-content:center}
+.btn-sms.show{display:flex}
+.overlay .loc{margin-top:18px;font-family:"IBM Plex Mono",monospace;font-size:13px;opacity:.92;line-height:1.6;word-break:break-word}
+.overlay .loc a{color:#fff}
+@media (prefers-reduced-motion:reduce){
+  .pill .dot{animation:none} html{scroll-behavior:auto} .gauge .arc{transition:none}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <header class="hero">
+    <div class="status-line">
+      <span class="pill" id="statusPill"><span class="dot"></span><span id="statusText">Not armed</span></span>
+      <span class="pill" id="sensorPill">Gyro · waiting</span>
+    </div>
+    <h1>A crash shouldn't wait for a <span class="red">conscious</span> tap.</h1>
+    <p class="lede">Crash Guard watches your phone's <strong>gyroscope and accelerometer</strong> for both kinds of crash: a <strong>direct hit</strong> that spikes to 50–100+ g, and a <strong>low-side slide</strong> that averages only 0.3–0.5 g but tumbles the phone and leaves it still, on its side. Either starts a loud countdown — if you don't tap <strong>“I'm OK”</strong>, it redirects straight to an <strong>emergency call</strong>.</p>
+  </header>
+
+  <section class="card vehicle-card" aria-label="Choose your vehicle">
+    <h2>What are you travelling on?</h2>
+    <p class="sub">Pick one and Crash Guard auto-sets its thresholds and detection logic for that vehicle — a scooter slide and a car crash look nothing alike to a phone sensor.</p>
+    <div class="vehicle-grid" role="group" aria-label="Vehicle">
+      <button type="button" data-vehicle="walk" aria-pressed="false">Walk<small>hard fall · 3.2 g trigger</small></button>
+      <button type="button" data-vehicle="bike" aria-pressed="true">Bike<small>slide 0.3–0.5 g · severe 100–200+ g</small></button>
+      <button type="button" data-vehicle="scooter" aria-pressed="false">Scooter<small>slide 0.3–0.4 g · severe 100–150+ g</small></button>
+      <button type="button" data-vehicle="car" aria-pressed="false">Car<small>slide 2–10 g · severe 50–100+ g</small></button>
+    </div>
+    <p class="profile-box" id="vehicleSummary"></p>
+  </section>
+
+  <div class="grid">
+    <!-- Monitor -->
+    <section class="card" aria-label="Crash monitor">
+      <div class="gauge-zone">
+        <div class="gauge" id="gauge">
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            <circle class="track" cx="100" cy="100" r="86"></circle>
+            <circle class="arc" id="arc" cx="100" cy="100" r="86"
+              stroke-dasharray="540.4" stroke-dashoffset="540.4"></circle>
+          </svg>
+          <div class="gauge-center">
+            <div class="g-value" id="gValue">0.0</div>
+            <div class="g-unit">g-force impact</div>
+            <div class="g-state" id="gState">Sensors idle</div>
+            <div class="g-threshold" id="gThreshold">direct-hit trigger · 4.0 g</div>
+          </div>
+        </div>
+
+        <button class="arm-btn" id="armBtn" type="button">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/></svg>
+          <span id="armLabel">Arm Crash Guard</span>
+        </button>
+        <p class="arm-note" id="armNote">Tap to allow motion sensors, then keep this page open with the phone mounted or in your pocket while you ride or drive.</p>
+
+        <div class="sensor-row">
+          <span class="sensor" id="sAccel"><i></i>Accelerometer</span>
+          <span class="sensor" id="sGyro"><i></i>Gyroscope</span>
+          <span class="sensor" id="sGps"><i></i>GPS</span>
+          <span class="sensor" id="sWake"><i></i>Screen awake</span>
+        </div>
+      </div>
+
+      <div class="tele" aria-label="Live sensor readings">
+        <div><span>Impact now</span><b id="tNow">0.00</b> <small>g</small></div>
+        <div><span>Peak this trip</span><b id="tPeak">0.00</b> <small>g</small></div>
+        <div><span>Gyro spin</span><b id="tGyro">0</b> <small>°/s</small></div>
+        <div><span>Phone tilt</span><b id="tTilt">—</b> <small>°</small></div>
+        <div><span>GPS speed</span><b id="tSpeed">—</b> <small>km/h</small></div>
+      </div>
+
+      <canvas id="chart" width="900" height="220" aria-label="Live impact graph"></canvas>
+      <div class="chart-cap"><span>impact history · last ~12 s</span><span id="chartPeak">peak 0.0 g</span></div>
+    </section>
+
+    <!-- Settings -->
+    <div>
+      <section class="card" aria-label="Settings">
+        <h2>Set it up before you move</h2>
+        <p class="sub">Auto-set from your vehicle above. Two detectors, because crashes come in two shapes: a high g-force trigger for direct hits, and a tumble-then-still pattern for low-side slides that never spike.</p>
+
+        <div class="field">
+          <span class="lbl">Auto-set profile</span>
+          <p class="profile-box" id="settingsProfile" style="margin:0"></p>
+        </div>
+
+        <div class="field">
+          <div class="range-row">
+            <label for="sensitivity" style="margin:0">Impact threshold</label>
+            <span class="range-val" id="sensVal">4.0 g</span>
+          </div>
+          <input type="range" id="sensitivity" min="2.5" max="6" step="0.1" value="4.0">
+          <p class="hint">For direct hits only. A real hit against a car, pole or the ground spikes to 50–100+ g on your body — far beyond what a phone sensor can read, so it saturates and pins well above this trigger. Shakes, potholes and braking rarely pass 2 g, and a spike must be confirmed by tumbling or a follow-through jolt, so a lone shake is ignored.</p>
+        </div>
+
+        <div class="field">
+          <span class="lbl" id="slideLbl">Low-side slide detection</span>
+          <div class="seg two-col" role="group" aria-labelledby="slideLbl">
+            <button type="button" data-slide="on" aria-pressed="true">On<small>tumble → still, on its side</small></button>
+            <button type="button" data-slide="off" aria-pressed="false">Off<small>direct hits only</small></button>
+          </div>
+          <p class="hint">A slide averages just 0.3–0.5 g, so it can't trip the impact trigger. Instead Crash Guard watches for the pattern: a hard tumble, then the phone lying still at a sharply different angle for a few seconds. Disarm before handling the phone, or this can false-alarm — the countdown always lets you cancel.</p>
+        </div>
+
+        <div class="two">
+          <div class="field">
+            <label for="countdownSel">Countdown before calling</label>
+            <select id="countdownSel">
+              <option value="10">10 seconds</option>
+              <option value="15" selected>15 seconds</option>
+              <option value="20">20 seconds</option>
+              <option value="30">30 seconds</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="emergencyNum">Emergency number</label>
+            <input type="tel" id="emergencyNum" value="108" inputmode="tel" autocomplete="off">
+            <p class="hint">108 is India's ambulance / emergency line. Elsewhere, change it to your local number (112, 911, 999).</p>
+          </div>
+        </div>
+
+        <div class="two">
+          <div class="field">
+            <label for="contactName">Emergency contact (optional)</label>
+            <input type="text" id="contactName" placeholder="e.g. Amma" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="contactNum">Contact's number</label>
+            <input type="tel" id="contactNum" placeholder="+91…" inputmode="tel" autocomplete="off">
+            <p class="hint">Used for an “I crashed, here's my location” SMS button during the alert.</p>
+          </div>
+        </div>
+
+        <div class="sim-row">
+          <button class="test-btn" id="simulateBtn" type="button">Simulate a direct hit</button>
+          <button class="test-btn" id="simulateSlideBtn" type="button">Simulate a low-side slide</button>
+        </div>
+        <a class="call-link" id="manualCall" href="tel:108">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.25a2 2 0 0 1 2.1-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 22 16.9z"/></svg>
+          <span id="manualCallLabel">Call 108 now</span>
+        </a>
+      </section>
+
+      <section class="card" style="margin-top:16px" aria-label="Crash g-force comparison">
+        <h2>Crash g-force comparison</h2>
+        <p class="sub">Typical forces by vehicle and crash severity. Your selected vehicle is highlighted.</p>
+        <table class="compare">
+          <thead><tr><th>Vehicle</th><th>Slide</th><th>Moderate</th><th>Severe</th></tr></thead>
+          <tbody>
+            <tr data-row="car"><td>Car</td><td>2–10 g</td><td>15–30 g</td><td>50–100+ g</td></tr>
+            <tr data-row="bike"><td>Motorcycle</td><td>0.3–0.5 g</td><td>40–90+ g</td><td>100–200+ g</td></tr>
+            <tr data-row="scooter"><td>Scooter</td><td>0.3–0.4 g</td><td>30–80+ g</td><td>100–150+ g</td></tr>
+          </tbody>
+        </table>
+        <p class="scale-note"><strong>A phone sensor saturates far below these moderate and severe numbers</strong> — it clips and pins at its maximum, so Crash Guard never tries to measure 40 g or 150 g. Instead it combines five signals: an impact <strong>spike</strong> past your vehicle's trigger, gyroscope <strong>tumble</strong>, a sudden <strong>tilt</strong> change, a GPS <strong>speed drop</strong>, and <strong>stillness</strong> afterwards. A bike or scooter slide at 0.3–0.5 g produces no spike at all, which is exactly why the tumble → tilt → stillness pattern exists; a car slide at 2–10 g may spike, so the car profile sets a higher trigger and demands a bigger tilt before alerting.</p>
+      </section>
+
+      <section class="card" style="margin-top:16px" aria-label="How it works">
+        <h2>How it works</h2>
+        <p class="sub">Three stages, no account, nothing leaves your phone until a call is placed.</p>
+        <ol class="steps">
+          <li><div><b>Pick your vehicle, arm it, go</b><p>Walk, Bike, Scooter or Car auto-sets the trigger and pattern thresholds from the comparison table. The accelerometer measures impact force in g, the gyroscope measures tumbling, and GPS tracks speed — all live above.</p></div></li>
+          <li><div><b>Crash detected — either kind</b><p>A direct hit (50–100+ g in reality, saturating the sensor) spikes past your threshold and is confirmed by tumbling or a follow-through jolt. A low-side slide (0.3–0.5 g on a bike, 0.3–0.4 g on a scooter) is caught by its pattern: hard tumble, tilt change, GPS speed drop, then the phone still and on its side. Either fires a full-screen alarm with vibration and beeps, and grabs your GPS location. Ordinary shakes are ignored.</p></div></li>
+          <li><div><b>No response = call</b><p>Tap “I'm OK” to cancel a false alarm. If the countdown runs out, the phone redirects to <span id="stepNum">108</span> automatically.</p></div></li>
+        </ol>
+        <div class="notice"><b>Keep this page open.</b> A browser page can't watch sensors in the background or with the screen locked — Crash Guard holds the screen awake while armed, but closing the tab disarms it. Some phones also ask you to confirm before dialling. It assists; it doesn't replace your vehicle's own crash system or a helmet.</div>
+      </section>
+
+      <section class="card" style="margin-top:16px" aria-label="Event log">
+        <h2>Trip log</h2>
+        <p class="sub">Everything that happens this session, newest first.</p>
+        <ul class="log" id="log"><li class="empty">Nothing yet — arm Crash Guard or run a simulation.</li></ul>
+      </section>
+    </div>
+  </div>
+</main>
+
+<!-- Alert overlay -->
+<div class="overlay" id="overlay" role="alertdialog" aria-modal="true" aria-labelledby="alertTitle">
+  <div class="kicker" id="alertKicker">Impact detected</div>
+  <h2 id="alertTitle">Are you OK?</h2>
+  <p id="alertBody">A possible crash was detected. If you don't respond, we'll call emergency services.</p>
+  <div class="count" id="countNum">15</div>
+  <div class="count-sub" id="countSub">seconds until calling 108</div>
+  <div class="actions">
+    <button class="btn-ok" id="okBtn" type="button">I'm OK — cancel</button>
+    <a class="btn-call" id="callNowBtn" href="tel:108">Call 108 now</a>
+    <a class="btn-sms" id="smsBtn" href="#">Text my contact my location</a>
+  </div>
+  <div class="loc" id="alertLoc">Locating you…</div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var state={
+  armed:false, alerting:false, threshold:4.0, peak:0, current:0, gyro:0, pending:null,
+  lastTrigger:0, countdownTimer:null, secondsLeft:0, wakeLock:null,
+  audio:null, history:[], gotMotion:false, gotGyro:false, coords:null, simulated:false,
+  mode:"bike", slideDetect:true, tilt:null, baselineTilt:null, baselineAt:0,
+  slideCandidate:null, stillSince:null, simulating:false,
+  tumbleGyro:350, tiltShiftReq:45, stillMs:2500, slideMinForce:0.25,
+  speedKmh:null, speedHistory:[], speedDropAt:0, watchId:null, lastFix:null, gpsWarned:false
+};
+var CIRC=540.4, MAXG=6;
+
+function log(msg){
+  var ul=$("log"), empty=ul.querySelector(".empty");
+  if(empty) empty.remove();
+  var li=document.createElement("li");
+  var t=document.createElement("time");
+  t.textContent=new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  var s=document.createElement("span"); s.textContent=msg;
+  li.appendChild(t); li.appendChild(s);
+  ul.insertBefore(li, ul.firstChild);
+  while(ul.children.length>12) ul.removeChild(ul.lastChild);
+}
+function setStatus(text, cls){
+  $("statusText").textContent=text;
+  $("statusPill").className="pill"+(cls?" "+cls:"");
+}
+function sensor(id,on,off){
+  var el=$(id); el.className="sensor"+(on?" on":off?" off":"");
+}
+function emergencyNumber(){
+  var n=($("emergencyNum").value||"108").replace(/[^\d+]/g,"");
+  return n||"108";
+}
+function refreshCallTargets(){
+  var n=emergencyNumber();
+  $("manualCall").href="tel:"+n;
+  $("manualCallLabel").textContent="Call "+n+" now";
+  $("callNowBtn").href="tel:"+n;
+  $("callNowBtn").textContent="Call "+n+" now";
+  $("stepNum").textContent=n;
+  if(!state.alerting) $("countSub").textContent="seconds until calling "+n;
+}
+$("emergencyNum").addEventListener("input",refreshCallTargets);
+
+/* ---------- sensitivity / modes ---------- */
+function setThreshold(v,fromSlider){
+  state.threshold=Math.round(v*10)/10;
+  if(!fromSlider) $("sensitivity").value=state.threshold;
+  $("sensVal").textContent=state.threshold.toFixed(1)+" g";
+  $("gThreshold").textContent="direct-hit trigger · "+state.threshold.toFixed(1)+" g";
+}
+$("sensitivity").addEventListener("input",function(){
+  setThreshold(parseFloat(this.value),true);
+  var p=PROFILES[state.mode];
+  setProfileSummary("<strong>Manual override</strong> — direct-hit trigger "+state.threshold.toFixed(1)+
+    " g (auto-set was "+p.threshold.toFixed(1)+" g for "+p.label+"). Tumble, tilt, speed-drop and stillness settings stay on the "+p.label+" profile. Re-tap your vehicle above to restore auto-set.");
+});
+/* Per-vehicle profiles from the crash g-force comparison table. Moderate
+   and severe forces (15-200+ g) saturate a phone sensor, so the trigger
+   sits where a saturated spike is unmistakable but everyday forces are
+   not; slides are caught by tumble + tilt + speed drop + stillness. */
+var PROFILES={
+  walk:   {label:"Walk",       threshold:3.2, slideDetect:true, tumbleGyro:300, tiltShiftReq:45, stillMs:2500, slideMinForce:0.25,
+           ranges:"hard fall"},
+  bike:   {label:"Bike",       threshold:4.0, slideDetect:true, tumbleGyro:350, tiltShiftReq:45, stillMs:2500, slideMinForce:0.25,
+           ranges:"slide 0.3–0.5 g · moderate 40–90+ g · severe 100–200+ g"},
+  scooter:{label:"Scooter",    threshold:3.6, slideDetect:true, tumbleGyro:320, tiltShiftReq:45, stillMs:2500, slideMinForce:0.22,
+           ranges:"slide 0.3–0.4 g · moderate 30–80+ g · severe 100–150+ g"},
+  car:    {label:"Car",        threshold:5.0, slideDetect:true, tumbleGyro:450, tiltShiftReq:60, stillMs:3000, slideMinForce:1.2,
+           ranges:"slide 2–10 g · moderate 15–30 g · severe 50–100+ g"}
+};
+function setProfileSummary(html){
+  $("vehicleSummary").innerHTML=html;
+  $("settingsProfile").innerHTML=html;
+}
+function selectVehicle(key,silent){
+  var p=PROFILES[key]; if(!p)return;
+  state.mode=key;
+  state.tumbleGyro=p.tumbleGyro; state.tiltShiftReq=p.tiltShiftReq;
+  state.stillMs=p.stillMs; state.slideMinForce=p.slideMinForce;
+  state.slideDetect=p.slideDetect;
+  state.slideCandidate=null; state.stillSince=null;
+  setThreshold(p.threshold);
+  document.querySelectorAll("[data-vehicle]").forEach(function(b){
+    b.setAttribute("aria-pressed",b.dataset.vehicle===key?"true":"false");
+  });
+  document.querySelectorAll("[data-slide]").forEach(function(b){
+    b.setAttribute("aria-pressed",(b.dataset.slide==="on")===p.slideDetect?"true":"false");
+  });
+  document.querySelectorAll("tr[data-row]").forEach(function(r){
+    r.className=(r.dataset.row===key?"selected":"");
+  });
+  setProfileSummary("<strong>"+p.label+" auto-set</strong> ("+p.ranges+") — direct-hit trigger "+
+    p.threshold.toFixed(1)+" g · slide pattern on: tumble ≥"+p.tumbleGyro+"°/s, tilt shift ≥"+
+    p.tiltShiftReq+"°, still for "+(p.stillMs/1000)+" s · GPS speed-drop watch on. "+
+    "Moderate/severe forces saturate the phone sensor, so detection combines spike + tumble + tilt + speed drop + stillness.");
+  if(!silent)log("Vehicle: "+p.label+" — auto-set trigger "+p.threshold.toFixed(1)+
+    " g, tumble ≥"+p.tumbleGyro+"°/s, tilt ≥"+p.tiltShiftReq+"°, stillness "+(p.stillMs/1000)+" s.");
+}
+document.querySelectorAll("[data-vehicle]").forEach(function(btn){
+  btn.addEventListener("click",function(){selectVehicle(btn.dataset.vehicle);});
+});
+
+/* ---------- gauge + chart ---------- */
+function renderGauge(){
+  var g=state.current;
+  $("gValue").textContent=g.toFixed(1);
+  var frac=Math.min(g/MAXG,1);
+  $("arc").style.strokeDashoffset=(CIRC*(1-frac)).toFixed(1);
+  var gauge=$("gauge");
+  gauge.className="gauge"+(g>=state.threshold?" danger":g>=state.threshold*0.6?" warn":"");
+  $("tNow").textContent=g.toFixed(2);
+  $("tPeak").textContent=state.peak.toFixed(2);
+  $("tGyro").textContent=Math.round(state.gyro);
+  $("chartPeak").textContent="peak "+state.peak.toFixed(1)+" g";
+  if(!state.alerting){
+    $("gState").textContent=!state.armed?"Sensors idle":
+      g>=state.threshold?"Impact!":g>=state.threshold*0.6?"Rough — near threshold":"Monitoring…";
+  }
+}
+function drawChart(){
+  var c=$("chart"),ctx=c.getContext("2d"),W=c.width,H=c.height;
+  ctx.clearRect(0,0,W,H);
+  var css=getComputedStyle(document.documentElement);
+  var line=css.getPropertyValue("--line").trim(),red=css.getPropertyValue("--red").trim(),
+      green=css.getPropertyValue("--green").trim(),muted=css.getPropertyValue("--muted").trim();
+  // threshold line
+  var ty=H-14-(state.threshold/MAXG)*(H-28);
+  ctx.strokeStyle=red;ctx.setLineDash([8,7]);ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(0,ty);ctx.lineTo(W,ty);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=muted;ctx.font="24px IBM Plex Mono, monospace";
+  ctx.fillText(state.threshold.toFixed(1)+" g",10,Math.max(26,ty-10));
+  var h=state.history; if(h.length<2) return;
+  ctx.strokeStyle=green;ctx.lineWidth=4;ctx.lineJoin="round";ctx.beginPath();
+  for(var i=0;i<h.length;i++){
+    var x=(i/(119))*W, y=H-14-(Math.min(h[i],MAXG)/MAXG)*(H-28);
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+  // baseline
+  ctx.strokeStyle=line;ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(0,H-14);ctx.lineTo(W,H-14);ctx.stroke();
+}
+setInterval(function(){
+  state.history.push(state.current);
+  if(state.history.length>120)state.history.shift();
+  // decay displayed force when sensors go quiet (desktop / simulation)
+  if(!state.gotMotion&&!state.simulating) state.current*=0.82;
+  checkSlide(Date.now());
+  renderGauge(); drawChart();
+},100);
+
+/* ---------- sensors ---------- */
+function onMotion(e){
+  if(state.simulating)return;
+  var a=e.acceleration, ag=e.accelerationIncludingGravity, r=e.rotationRate;
+  var g=null;
+  if(a && a.x!==null && a.x!==undefined){
+    g=Math.sqrt(a.x*a.x+a.y*a.y+a.z*a.z)/9.81;
+  }else if(ag && ag.x!==null && ag.x!==undefined){
+    // remove gravity roughly: distance from 1 g resting magnitude
+    g=Math.abs(Math.sqrt(ag.x*ag.x+ag.y*ag.y+ag.z*ag.z)/9.81-1);
+  }
+  if(g!==null && isFinite(g)){
+    if(!state.gotMotion){state.gotMotion=true;sensor("sAccel",true);$("sensorPill").textContent="Gyro · live";}
+    state.current=g;
+    if(g>state.peak)state.peak=g;
+  }
+  if(r && (r.alpha!==null||r.beta!==null||r.gamma!==null)){
+    var spin=Math.sqrt(Math.pow(r.alpha||0,2)+Math.pow(r.beta||0,2)+Math.pow(r.gamma||0,2));
+    if(isFinite(spin)){
+      if(!state.gotGyro){state.gotGyro=true;sensor("sGyro",true);}
+      state.gyro=spin;
+    }
+  }
+  checkImpact("sensor");
+  checkSlide(Date.now());
+}
+function onOrientation(e){
+  if(state.simulating)return;
+  if(e.beta===null||e.beta===undefined)return;
+  var tilt=Math.min(Math.round(Math.sqrt(e.beta*e.beta+(e.gamma||0)*(e.gamma||0))),180);
+  state.tilt=tilt;
+  $("tTilt").textContent=tilt;
+  // Learn the phone's resting angle while riding calmly, so a slide's
+  // sudden change of angle can be measured against it.
+  var now=Date.now();
+  if(state.armed&&!state.slideCandidate&&state.gyro<80&&state.current<0.35){
+    if(state.baselineTilt===null){state.baselineTilt=tilt;state.baselineAt=now;}
+    else if(now-state.baselineAt>1000){
+      state.baselineTilt+=(tilt-state.baselineTilt)*0.05;
+      state.baselineAt=now;
+    }
+  }
+}
+function checkImpact(source){
+  if(!state.armed||state.alerting)return;
+  var now=Date.now();
+  if(now-state.lastTrigger<4000)return;
+  var hardHit=state.current>=state.threshold;
+  var tumble=state.gyro>=700&&state.current>=state.threshold*0.8;
+  // A pending severe spike needs corroboration within 700 ms: tumbling
+  // (gyro spin) or a second heavy jolt. A lone spike is just a shake.
+  if(state.pending){
+    var p=state.pending;
+    if(now-p.at>700){
+      state.pending=null;
+      log("Ignored a lone "+p.g.toFixed(1)+" g spike — no tumble or follow-through, likely a shake.");
+    }else if(state.gyro>=300||state.current>=state.threshold*0.75||
+             (state.speedDropAt&&now-state.speedDropAt<8000)){
+      state.pending=null; state.lastTrigger=now;
+      triggerAlert(p.source,p.g.toFixed(1)+" g severe impact, confirmed");
+      return;
+    }
+  }
+  if(tumble){
+    state.pending=null; state.lastTrigger=now;
+    triggerAlert(source,Math.round(state.gyro)+"°/s tumble at "+state.current.toFixed(1)+" g");
+    return;
+  }
+  if(hardHit&&!state.pending){
+    if(state.gyro>=300){
+      state.lastTrigger=now;
+      triggerAlert(source,state.current.toFixed(1)+" g severe impact");
+      return;
+    }
+    state.pending={at:now,g:state.current,source:source};
+    setTimeout(function(){checkImpact(source);},750);
+  }
+}
+
+/* Low-side slide: only 0.3-0.5 g, so force can't detect it. Watch the
+   pattern instead — a hard tumble, then the phone lying still at a
+   sharply different angle from its riding position. */
+function checkSlide(now){
+  if(!state.armed||state.alerting||!state.slideDetect)return;
+  if(now-state.lastTrigger<4000)return;
+  var tiltShift=(state.baselineTilt!==null&&state.tilt!==null)?
+    Math.abs(state.tilt-state.baselineTilt):0;
+  var speedDrop=!!(state.speedDropAt&&now-state.speedDropAt<8000);
+  if(!state.slideCandidate){
+    var tumble=state.gyro>=state.tumbleGyro;
+    var slidingForce=state.current>=state.slideMinForce&&state.current<state.threshold;
+    if((tumble&&(slidingForce||tiltShift>=state.tiltShiftReq))||
+       (speedDrop&&state.gyro>=state.tumbleGyro*0.7&&tiltShift>=state.tiltShiftReq*0.75)){
+      state.slideCandidate={at:now,baseTilt:state.baselineTilt,peakGyro:state.gyro};
+      state.stillSince=null;
+      log("Possible "+PROFILES[state.mode].label.toLowerCase()+" slide — "+Math.round(state.gyro)+
+        "°/s tumble at "+state.current.toFixed(2)+" g"+(speedDrop?", GPS speed just dropped":"")+
+        ". Watching for stillness…");
+    }
+    return;
+  }
+  var c=state.slideCandidate;
+  if(state.gyro>c.peakGyro)c.peakGyro=state.gyro;
+  if(state.current>=state.threshold){state.slideCandidate=null;return;} // direct-hit path owns it
+  var still=state.current<=0.15&&state.gyro<=60;
+  var onItsSide=c.baseTilt!==null&&state.tilt!==null&&
+    Math.abs(state.tilt-c.baseTilt)>=state.tiltShiftReq;
+  // A confirmed speed drop is strong corroboration, so stillness can be shorter.
+  var stillNeeded=speedDrop?Math.min(state.stillMs,1500):state.stillMs;
+  if(still&&onItsSide){
+    if(state.stillSince===null)state.stillSince=now;
+    if(now-state.stillSince>=stillNeeded){
+      state.slideCandidate=null;state.stillSince=null;state.lastTrigger=now;
+      state.baselineTilt=state.tilt; // new resting angle; don't re-trigger
+      triggerAlert(state.simulating?"simulation":"sensor",
+        PROFILES[state.mode].label.toLowerCase()+" slide pattern — "+Math.round(c.peakGyro)+
+        "°/s tumble"+(speedDrop?", speed drop":"")+", then still on its side");
+      return;
+    }
+  }else{
+    state.stillSince=null;
+  }
+  if(now-c.at>9000){
+    state.slideCandidate=null;state.stillSince=null;
+    log("Slide watch cleared — phone kept moving or settled upright, no alert.");
+  }
+}
+
+/* ---------- sound + vibration ---------- */
+function beep(freq,dur){
+  try{
+    if(!state.audio)state.audio=new (window.AudioContext||window.webkitAudioContext)();
+    if(state.audio.state==="suspended")state.audio.resume();
+    var o=state.audio.createOscillator(),gn=state.audio.createGain();
+    o.type="square";o.frequency.value=freq||880;
+    gn.gain.setValueAtTime(0.14,state.audio.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.001,state.audio.currentTime+(dur||0.22));
+    o.connect(gn);gn.connect(state.audio.destination);
+    o.start();o.stop(state.audio.currentTime+(dur||0.22));
+  }catch(err){}
+}
+function buzz(pattern){ if(navigator.vibrate)navigator.vibrate(pattern); }
+
+/* ---------- GPS speed + speed-drop watch ---------- */
+function startSpeedWatch(){
+  if(!navigator.geolocation||state.watchId!==null){
+    if(!navigator.geolocation)sensor("sGps",false,true);
+    return;
+  }
+  state.watchId=navigator.geolocation.watchPosition(function(pos){
+    var now=Date.now(), kmh=null;
+    if(pos.coords.speed!==null&&pos.coords.speed!==undefined&&isFinite(pos.coords.speed)){
+      kmh=pos.coords.speed*3.6;
+    }else if(state.lastFix&&now>state.lastFix.t){
+      var dLat=(pos.coords.latitude-state.lastFix.lat)*111320;
+      var dLon=(pos.coords.longitude-state.lastFix.lon)*111320*
+        Math.cos(pos.coords.latitude*Math.PI/180);
+      kmh=Math.sqrt(dLat*dLat+dLon*dLon)/((now-state.lastFix.t)/1000)*3.6;
+    }
+    state.lastFix={lat:pos.coords.latitude,lon:pos.coords.longitude,t:now};
+    state.coords=pos.coords; sensor("sGps",true);
+    if(kmh===null||!isFinite(kmh))return;
+    kmh=Math.max(0,Math.round(kmh));
+    var prev=state.speedKmh;
+    state.speedKmh=kmh;
+    $("tSpeed").textContent=kmh;
+    state.speedHistory.push({t:now,kmh:kmh});
+    while(state.speedHistory.length&&now-state.speedHistory[0].t>15000)state.speedHistory.shift();
+    var peak=0;
+    state.speedHistory.forEach(function(s){if(s.kmh>peak)peak=s.kmh;});
+    // Riding at speed, then suddenly near-stopped: a crash signature
+    // that corroborates tumble/tilt, especially for low-g slides.
+    if(peak>=25&&kmh<=6&&(prev===null||prev>6)){
+      state.speedDropAt=now;
+      log("GPS speed drop: "+peak+" → "+kmh+" km/h. Watching sensors closely…");
+      checkSlide(now);
+    }
+  },function(){
+    sensor("sGps",false,true);
+    if(!state.gpsWarned){
+      state.gpsWarned=true;
+      log("GPS unavailable or denied — speed-drop watch off; spike/tumble/tilt/stillness still active.");
+    }
+  },{enableHighAccuracy:true,maximumAge:2000,timeout:10000});
+}
+function stopSpeedWatch(){
+  if(state.watchId!==null&&navigator.geolocation)navigator.geolocation.clearWatch(state.watchId);
+  state.watchId=null; state.speedKmh=null; state.speedHistory=[]; state.lastFix=null;
+  $("tSpeed").textContent="—";
+}
+
+/* ---------- location ---------- */
+function locate(){
+  if(!navigator.geolocation){sensor("sGps",false,true);$("alertLoc").textContent="GPS unavailable on this device.";return;}
+  navigator.geolocation.getCurrentPosition(function(pos){
+    state.coords=pos.coords; sensor("sGps",true);
+    var lat=pos.coords.latitude.toFixed(5),lon=pos.coords.longitude.toFixed(5);
+    $("alertLoc").innerHTML="Your location: "+lat+", "+lon+
+      ' · <a href="https://www.google.com/maps?q='+lat+","+lon+'" target="_blank" rel="noopener">open map</a>';
+    updateSms();
+    log("GPS fix: "+lat+", "+lon+" (±"+Math.round(pos.coords.accuracy)+" m).");
+  },function(){
+    sensor("sGps",false,true);
+    $("alertLoc").textContent="Location permission denied — tell the operator where you are.";
+    updateSms();
+  },{enableHighAccuracy:true,timeout:8000,maximumAge:30000});
+}
+function updateSms(){
+  var num=($("contactNum").value||"").replace(/[^\d+]/g,"");
+  var btn=$("smsBtn");
+  if(!num){btn.className="btn-sms";return;}
+  var name=($("contactName").value||"").trim();
+  var body="I may have crashed and Crash Guard is calling emergency services.";
+  if(state.coords)body+=" My location: https://www.google.com/maps?q="+
+    state.coords.latitude.toFixed(5)+","+state.coords.longitude.toFixed(5);
+  btn.href="sms:"+num+"?&body="+encodeURIComponent(body);
+  btn.textContent="Text "+(name||"my contact")+" my location";
+  btn.className="btn-sms show";
+}
+
+/* ---------- alert flow ---------- */
+function triggerAlert(source,detail){
+  state.alerting=true; state.simulated=(source==="simulation");
+  var n=emergencyNumber();
+  $("alertKicker").textContent=(state.simulated?"Simulated crash":"Impact detected")+" · "+detail;
+  $("alertTitle").textContent="Are you OK?";
+  $("alertBody").textContent="A possible crash was detected ("+detail+"). If you don't respond, we'll call "+n+".";
+  $("countSub").textContent="seconds until calling "+n;
+  $("callNowBtn").href="tel:"+n; $("callNowBtn").textContent="Call "+n+" now";
+  $("overlay").className="overlay show";
+  document.body.style.overflow="hidden";
+  setStatus("Crash alert","alert");
+  $("gState").textContent="Impact detected!";
+  log("Crash alert — "+detail+(state.simulated?" (simulation)":"")+". Countdown started.");
+  locate(); updateSms();
+  state.secondsLeft=parseInt($("countdownSel").value,10)||15;
+  $("countNum").textContent=state.secondsLeft;
+  beep(990,0.3); buzz([400,150,400,150,600]);
+  clearInterval(state.countdownTimer);
+  state.countdownTimer=setInterval(function(){
+    state.secondsLeft--;
+    $("countNum").textContent=Math.max(state.secondsLeft,0);
+    if(state.secondsLeft>0){beep(state.secondsLeft<=3?1320:880,0.18);buzz(180);}
+    if(state.secondsLeft<=0)placeCall();
+  },1000);
+  $("okBtn").focus();
+}
+function endAlert(){
+  clearInterval(state.countdownTimer);
+  state.alerting=false; state.simulating=false;
+  $("overlay").className="overlay";
+  document.body.style.overflow="";
+  buzz(0);
+  setStatus(state.armed?"Armed · monitoring":"Not armed",state.armed?"armed":"");
+  refreshCallTargets();
+}
+$("okBtn").addEventListener("click",function(){
+  endAlert();
+  log("Cancelled — you tapped “I'm OK”. Still armed and monitoring.");
+  beep(660,0.15);
+});
+function placeCall(){
+  var n=emergencyNumber();
+  clearInterval(state.countdownTimer);
+  $("alertTitle").textContent="Calling "+n+"…";
+  $("alertBody").textContent="No response, so we're redirecting to an emergency call now. Stay on the line and share your location.";
+  $("countNum").textContent="☎";
+  $("countSub").textContent="redirecting to your dialler";
+  log("No response — redirecting to call "+n+".");
+  beep(1320,0.4); buzz([600,200,600]);
+  setTimeout(function(){ window.location.href="tel:"+n; },600);
+}
+$("callNowBtn").addEventListener("click",function(){
+  clearInterval(state.countdownTimer);
+  log("You tapped “Call now” — dialling "+emergencyNumber()+".");
+});
+
+/* ---------- arm / disarm ---------- */
+function requestWakeLock(){
+  if(!navigator.wakeLock){sensor("sWake",false,true);return;}
+  navigator.wakeLock.request("screen").then(function(lock){
+    state.wakeLock=lock; sensor("sWake",true);
+    lock.addEventListener("release",function(){sensor("sWake",false);});
+  }).catch(function(){sensor("sWake",false,true);});
+}
+document.addEventListener("visibilitychange",function(){
+  if(state.armed&&document.visibilityState==="visible"&&!state.wakeLock)requestWakeLock();
+});
+function arm(){
+  state.armed=true; state.peak=0; state.slideCandidate=null; state.stillSince=null;
+  $("armBtn").className="arm-btn armed";
+  $("armLabel").textContent="Armed — tap to disarm";
+  $("armNote").textContent="Monitoring impact and gyro spin. Keep this page in front of you; a hard hit starts the emergency countdown.";
+  setStatus("Armed · monitoring","armed");
+  window.addEventListener("devicemotion",onMotion);
+  window.addEventListener("deviceorientation",onOrientation);
+  startSpeedWatch();
+  requestWakeLock();
+  // prime audio inside the tap so the alarm can sound later
+  beep(520,0.06);
+  log("Crash Guard armed for "+PROFILES[state.mode].label+" — direct-hit trigger "+
+    state.threshold.toFixed(1)+" g, slide detection "+(state.slideDetect?"on":"off")+
+    ", speed-drop watch on. Countdown "+$("countdownSel").value+" s, calling "+emergencyNumber()+".");
+  setTimeout(function(){
+    if(state.armed&&!state.gotMotion){
+      $("sensorPill").textContent="Gyro · no signal";
+      sensor("sAccel",false,true);sensor("sGyro",false,true);
+      $("armNote").textContent="No motion sensors reported — this looks like a desktop or sensors are blocked. Open Crash Guard on your phone to monitor a real ride; the simulation below still tests the full alert.";
+      log("No motion sensor data received (desktop browser or permission blocked).");
+    }
+  },2500);
+}
+function disarm(){
+  state.armed=false; state.pending=null; state.slideCandidate=null; state.stillSince=null;
+  window.removeEventListener("devicemotion",onMotion);
+  window.removeEventListener("deviceorientation",onOrientation);
+  stopSpeedWatch();
+  if(state.wakeLock){state.wakeLock.release().catch(function(){});state.wakeLock=null;}
+  sensor("sWake",false);
+  $("armBtn").className="arm-btn";
+  $("armLabel").textContent="Arm Crash Guard";
+  $("armNote").textContent="Tap to allow motion sensors, then keep this page open with the phone mounted or in your pocket while you ride or drive.";
+  setStatus("Not armed","");
+  log("Disarmed. Peak impact this trip: "+state.peak.toFixed(2)+" g.");
+}
+$("armBtn").addEventListener("click",function(){
+  if(state.armed){disarm();return;}
+  var needsPermission=(typeof DeviceMotionEvent!=="undefined"&&
+      typeof DeviceMotionEvent.requestPermission==="function")||
+    (typeof DeviceOrientationEvent!=="undefined"&&
+      typeof DeviceOrientationEvent.requestPermission==="function");
+  if(needsPermission){
+    var jobs=[];
+    if(typeof DeviceMotionEvent!=="undefined"&&DeviceMotionEvent.requestPermission)
+      jobs.push(DeviceMotionEvent.requestPermission());
+    if(typeof DeviceOrientationEvent!=="undefined"&&DeviceOrientationEvent.requestPermission)
+      jobs.push(DeviceOrientationEvent.requestPermission());
+    Promise.all(jobs).then(function(results){
+      if(results.indexOf("granted")>-1){arm();}
+      else{
+        setStatus("Sensor permission denied","");
+        $("armNote").textContent="Motion access was denied. Allow “Motion & Orientation” for this site in your browser settings, then arm again.";
+        log("Motion sensor permission denied.");
+      }
+    }).catch(function(){arm();});
+  }else{
+    arm();
+  }
+});
+
+/* ---------- slide detection toggle ---------- */
+document.querySelectorAll("[data-slide]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    document.querySelectorAll("[data-slide]").forEach(function(b){b.setAttribute("aria-pressed","false")});
+    btn.setAttribute("aria-pressed","true");
+    state.slideDetect=(btn.dataset.slide==="on");
+    if(!state.slideDetect){state.slideCandidate=null;state.stillSince=null;}
+    log("Low-side slide detection "+(state.slideDetect?"on — tumble then stillness will alert":"off — direct hits only")+".");
+  });
+});
+
+/* ---------- simulation ---------- */
+$("simulateBtn").addEventListener("click",function(){
+  if(state.alerting||state.simulating)return;
+  if(!state.armed)arm();
+  state.simulating=true; state.lastTrigger=0;
+  log("Simulation started — injecting a direct-hit spike (a real one saturates the sensor)…");
+  var spike=Math.max(state.threshold+1.1,3.6), steps=[0.4,1.2,spike,spike*0.7,0.9,0.3],i=0;
+  var iv=setInterval(function(){
+    state.current=steps[i]; state.gyro=i===2?640:120;
+    if(state.current>state.peak)state.peak=state.current;
+    renderGauge();
+    if(i===2)checkImpact("simulation");
+    i++; if(i>=steps.length){clearInterval(iv);state.gyro=0;state.simulating=false;}
+  },160);
+});
+$("simulateSlideBtn").addEventListener("click",function(){
+  if(state.alerting||state.simulating)return;
+  if(!state.armed)arm();
+  if(!state.slideDetect){
+    document.querySelector('[data-slide="on"]').click();
+  }
+  state.simulating=true; state.lastTrigger=0; state.slideCandidate=null; state.stillSince=null;
+  if(state.baselineTilt===null)state.baselineTilt=12;
+  var base=state.baselineTilt;
+  var p=PROFILES[state.mode];
+  log("Simulation started — a "+p.label.toLowerCase()+" slide ("+p.ranges.split(" ·")[0]+
+    "): tumble, tilt, then still on its side…");
+  // [g-force, gyro °/s, tilt°] scaled to the selected vehicle's profile
+  var g=Math.min(Math.max(0.45,state.slideMinForce+0.3),state.threshold-0.4);
+  var spin=state.tumbleGyro+170, tiltEnd=base+state.tiltShiftReq+27;
+  var steps=[
+    [g,spin,base+25],[g,spin-60,base+state.tiltShiftReq+10],
+    [g*0.85,spin-220,tiltEnd],[g*0.6,140,tiltEnd]
+  ];
+  for(var k=0;k<16;k++)steps.push([0.06,25,tiltEnd]); // lying still
+  var i=0;
+  var iv=setInterval(function(){
+    var s=steps[i];
+    state.current=s[0]; state.gyro=s[1]; state.tilt=Math.min(s[2],180);
+    $("tTilt").textContent=state.tilt;
+    if(state.current>state.peak)state.peak=state.current;
+    renderGauge();
+    checkSlide(Date.now());
+    i++;
+    if(i>=steps.length||state.alerting){
+      clearInterval(iv); state.gyro=0;
+      if(!state.alerting)state.simulating=false;
+    }
+  },250);
+});
+
+refreshCallTargets(); selectVehicle("bike",true); renderGauge(); drawChart();
+})();
+</script>
+</body>
+</html>
